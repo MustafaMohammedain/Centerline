@@ -2,11 +2,11 @@
 
 Extract a connected line network from road footprints, alleys and other narrow polygons. Centerline follows bends, splits lines at junctions and preserves routes around polygon holes. An optional generalization step straightens the linework for mapping.
 
-**[Download Centerline 1.4.0](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.4.0.zip)** · [User guide](centerline_extractor/README.md) · [Report an issue](https://github.com/MustafaMohammedain/Centerline/issues)
+**[Download Centerline 1.5.0](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.5.0.zip)** · [User guide](centerline_extractor/README.md) · [Report an issue](https://github.com/MustafaMohammedain/Centerline/issues)
 
 ## Quick start
 
-1. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select `Centerline-1.4.0.zip` and enable **Centerline**.
+1. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select `Centerline-1.5.0.zip` and enable **Centerline**.
 2. In the **Processing Toolbox**, search for **Extract polygon centerlines**.
 3. Choose a polygon layer in a projected CRS with metre units. Dissolve adjoining or overlapping polygons first if they form a single network.
 4. Start with **1.5 m** boundary sampling and corner pruning enabled. Select a GeoPackage destination or use a temporary layer.
@@ -16,7 +16,7 @@ Centerline processes polygon parts independently. The output keeps the input CRS
 
 ## Generalization
 
-The checkbox starts off. Enabling it applies all four settings together. Clearing it bypasses the edits and retains your values while the dialog is open.
+The checkbox starts off. Enabling it applies all seven settings together. Clearing it bypasses the edits and retains your values while the dialog is open.
 
 | Advanced parameter | Preset | Effect |
 | --- | ---: | --- |
@@ -24,12 +24,17 @@ The checkbox starts off. Enabling it applies all four settings together. Clearin
 | Straightening tolerance | 1.25 m | Simplifies small deviations and aligns connected junctions. |
 | Ignore polygon holes up to | 0.10 m² | Fills tiny gaps in a working copy before extraction. |
 | Collapse empty junction loops up to | 50 m² | Merges compact, empty junction loops into a shared node. |
+| Bridge V-shaped notches up to | 0.20 m | Closes deep, narrow cuts that can produce false branches. |
+| Merge split crossings up to | 2.50 m | Replaces a short link between two three-way junctions with a single four-way node when the approaches align. |
+| Ignore small nudges up to | 2.00 m | Uses the main road direction through local offsets and T-junctions. Side streets follow their shared node. |
 
-**For shape cleanup alone, set both area limits to zero.** Filling a hole lets a line cross the original gap. Collapsing a loop can remove a real route. Check small traffic islands and divided roads before using the result for routing.
+**For ordinary straightening alone, set both area limits and all three repair distances to zero.** Filling a hole lets a line cross the original gap. Collapsing a loop can remove a real route. Review traffic islands, narrow barriers and offset side streets before using the result for routing. A line may cross a repaired notch. Merging a crossing can move each junction by up to half the connector length, in addition to straightening.
+
+Nudge suppression runs last. The 2 m limit applies to this step only. It favors a longer straight alignment where local headings agree. Use a lower value on gently curving roads. A value of zero disables it.
 
 ### Example from Mutrah, Oman
 
-The two columns use the same road polygons and 2.5 m sampling interval. The right column applies the preset. The examples show a T-junction, a bend and a loop around a small gap.
+The two columns use the same road polygons and 2.5 m sampling interval. The right column uses the original four settings with all three new repairs off. The examples show a T-junction, a bend and a loop around a small gap.
 
 ![Original and generalized centerlines at three locations in Mutrah](centerline_extractor/docs/Centerline-comparison.png)
 
@@ -55,6 +60,9 @@ result = processing.run(
         "GENERALIZE": True,
         "HOLE_AREA": 0.0,
         "LOOP_AREA": 0.0,
+        "NOTCH_WIDTH": 0.0,
+        "CROSSING_LENGTH": 0.0,
+        "NUDGE": 0.0,
         "OUTPUT": "TEMPORARY_OUTPUT",
     },
 )
@@ -67,6 +75,7 @@ Run the checks from the repository root in a QGIS Python environment with the Pr
 
 ```shell
 python -m tests.check_engine
+python -m tests.check_repairs
 python -m tests.check_generalization
 ```
 

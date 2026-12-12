@@ -8,6 +8,41 @@ import shapely as shp
 from .engine import chain_edges
 
 
+def close_notches(polygon, width, feedback):
+    """Bridge narrow V-shaped cuts into the footprint, never outward projections."""
+    if width <= 0:
+        return polygon
+    rings = shp.get_rings(polygon)
+    ccw = shp.is_ccw(rings)
+    removed = 0
+    for i, ring in enumerate(rings):
+        xy = shp.get_coordinates(ring)[:-1]
+        if len(xy) < 4:
+            continue
+        left, right = np.roll(xy, 1, axis=0), np.roll(xy, -1, axis=0)
+        span = right - left
+        mouth = np.hypot(*span.T)
+        a, b = left - xy, right - xy
+        cross = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+        # The polygon interior lies on different sides of shell and hole rings.
+        if ccw[i] == (i > 0):
+            cross = -cross
+        tip = ((mouth <= width) & (cross > 6 * mouth ** 2)
+               & ((a * span).sum(axis=1) <= 0) & ((b * span).sum(axis=1) >= 0))
+        tip &= ~(np.roll(tip, 1) | np.roll(tip, -1))
+        if tip.any() and (~tip).sum() >= 3:
+            rings[i] = shp.LinearRing(xy[~tip])
+            removed += int(tip.sum())
+    if not removed:
+        return polygon
+    result = shp.Polygon(rings[0], rings[1:].tolist())
+    if not result.is_valid or not result.covers(polygon):
+        feedback.pushWarning("Skipped notch repair to preserve the polygon boundary.")
+        return polygon
+    feedback.pushInfo(f"Closed {removed:,} narrow V-shaped cuts in the working polygon.")
+    return result
+
+
 def fill_small_holes(polygon, area_limit, feedback):
     if area_limit <= 0 or not polygon.interiors:
         return polygon
@@ -194,6 +229,90 @@ def conflicts(lines):
                 p.coords[0] in shared for p in contacts[i].geoms
             )
     return set(zip(a[~common], b[~common]))
+
+
+def merge_crossings(lines, polygon, limit, feedback):
+    """Contract short links only when the four approaches form two through roads."""
+    if limit <= 0 or not len(lines):
+        return lines
+    lines = np.asarray(lines, dtype=object)
+    ends = defaultdict(list)
+    for i, line in enumerate(lines):
+        for end in (0, -1):
+            ends[line.coords[end]].append((i, end))
+    lengths = shp.length(lines)
+    proposed = lines.copy()
+    groups = {}
+    owner = {}
+    centers = set()
+    for link in np.argsort(lengths, kind="stable"):
+        if lengths[link] > limit:
+            break
+        if feedback.isCanceled():
+            return lines
+        a, b = lines[link].coords[0], lines[link].coords[-1]
+        if a == b or len(ends[a]) != 3 or len(ends[b]) != 3:
+            continue
+        arms = [(i, end) for i, end in ends[a] + ends[b] if i != link]
+        indices = {i for i, _ in arms}
+        if len(indices) != 4 or indices.intersection(owner) or link in owner:
+            continue
+        # Protect tight clusters, rings and short side streets. A staggered
+        # pair of T junctions with a through arm along the link is ambiguous.
+        if min(lengths[i] for i in indices) < 2 * lengths[link]:
+            continue
+        center = tuple((np.array(a) + b) / 2)
+        if center in ends or center in centers:
+            continue
+        axis = np.subtract(b, a) / dist(a, b)
+        directions = []
+        for i, end in arms:
+            reach = min(lengths[i] * 0.5, max(3 * lengths[link], 5.0))
+            sample = lines[i].interpolate(reach if end == 0 else -reach).coords[0]
+            vector = np.subtract(sample, lines[i].coords[end])
+            if np.linalg.norm(vector) < 0.8 * reach:
+                break
+            directions.append(vector / np.linalg.norm(vector))
+        if len(directions) != 4:
+            continue
+        u, v, w, z = directions
+        if max(abs(d @ axis) for d in directions) > cos(pi / 12):
+            continue
+        opposite = -cos(pi / 7)
+        if (abs(u @ v) > 0.8 or abs(w @ z) > 0.8
+                or min(max(u @ w, v @ z), max(u @ z, v @ w)) > opposite):
+            continue
+        changes = {}
+        for i, end in arms:
+            coords = list(lines[i].coords)
+            coords[end] = center
+            changes[i] = shp.LineString(coords)
+        candidates = list(changes.values())
+        if not (shp.is_simple(candidates) & shp.is_valid(candidates)
+                & shp.covers(polygon, candidates)).all():
+            continue
+        centers.add(center)
+        groups[link] = indices
+        for i, line in changes.items():
+            proposed[i] = line
+            owner[i] = link
+
+    # Recheck together so adjacent proposals cannot introduce a crossing.
+    # Restoring a rejected group can also affect its neighbours.
+    while groups:
+        keep = np.ones(len(lines), dtype=bool)
+        keep[list(groups)] = False
+        ids = np.flatnonzero(keep)
+        reject = {owner[ids[i]] for pair in conflicts(proposed[keep])
+                  for i in pair if ids[i] in owner}
+        if not reject:
+            feedback.pushInfo(f"Merged {len(groups):,} split four-way crossings.")
+            return proposed[keep]
+        for link in reject:
+            for i in groups.pop(link):
+                proposed[i] = lines[i]
+                del owner[i]
+    return lines
 
 
 def straighten(graph, polygon, tolerance, feedback, rounded=False):

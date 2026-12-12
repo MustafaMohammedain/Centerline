@@ -20,7 +20,8 @@ def check_settings(algorithm):
     wrappers = dialog.mainWidget().wrappers
     switch = wrappers["GENERALIZE"].wrappedWidget()
     context = QgsProcessingContext()
-    keys = ("CORNER_STYLE", "STRAIGHTEN", "HOLE_AREA", "LOOP_AREA")
+    keys = ("CORNER_STYLE", "STRAIGHTEN", "HOLE_AREA", "LOOP_AREA",
+            "NOTCH_WIDTH", "CROSSING_LENGTH", "NUDGE")
 
     def settings():
         for key in keys:
@@ -28,16 +29,17 @@ def check_settings(algorithm):
         parameters = {key: wrappers[key].parameterValue() for key in ("GENERALIZE", *keys)}
         return algorithm.cleanup_settings(parameters, context)
 
-    assert settings() == (0, 0, 0, False)
+    assert settings() == (0, 0, 0, False, 0, 0, 0)
+    assert algorithm.cleanup_settings({"STRAIGHTEN": 1}, context) == (1, 0, 0, False, 0, 0, 0)
     switch.click()
-    assert settings() == (1.25, 0.10, 50, False)
-    for key, value in zip(keys, (2, 0.75, 0, 8)):
+    assert settings() == (1.25, 0.10, 50, False, 0.20, 2.5, 2.0)
+    for key, value in zip(keys, (2, 0.75, 0, 8, 0.05, 1, 0.8)):
         wrappers[key].setParameterValue(value, context)
-    assert settings() == (0.75, 0, 8, True)
+    assert settings() == (0.75, 0, 8, True, 0.05, 1, 0.8)
     switch.click()
-    assert settings() == (0, 0, 0, False)
+    assert settings() == (0, 0, 0, False, 0, 0, 0)
     switch.click()
-    assert settings() == (0.75, 0, 8, True)
+    assert settings() == (0.75, 0, 8, True, 0.05, 1, 0.8)
     dialog.close()
 
 

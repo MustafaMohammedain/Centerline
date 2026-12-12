@@ -26,7 +26,7 @@ def chain_edges(graph):
             yield chain
 
 
-def remove_corner_spurs(graph, polygon, spacing):
+def boundary_tree(polygon):
     boundary = polygon.boundary
     # Bound the amount of boundary that each clearance query must search.
     chunks = []
@@ -36,7 +36,11 @@ def remove_corner_spurs(graph, polygon, spacing):
             shp.LineString(coordinates[start:start + 17])
             for start in range(0, len(coordinates) - 1, 16)
         )
-    boundary_index = shp.STRtree(chunks)
+    return shp.STRtree(chunks)
+
+
+def remove_corner_spurs(graph, polygon, spacing):
+    boundary_index = boundary_tree(polygon)
     for _ in range(5):
         terminals = {}
         chains = list(chain_edges(graph))

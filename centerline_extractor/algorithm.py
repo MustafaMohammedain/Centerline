@@ -26,6 +26,9 @@ CLEANUP_DEFAULTS = {
     "STRAIGHTEN": 1.25,
     "HOLE_AREA": 0.10,
     "LOOP_AREA": 50.0,
+    "NOTCH_WIDTH": 0.20,
+    "CROSSING_LENGTH": 2.50,
+    "NUDGE": 2.0,
 }
 
 
@@ -67,15 +70,21 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
             "the input CRS and records the source feature ID and line length in metres.\n\n"
             "Tick Generalize centerlines to straighten lines, align junctions and clean "
             "small holes and loops. The preset uses L-shaped corners, 1.25 m straightening, "
-            "0.10 m² for holes and 50 m² for loops. Clear the checkbox to bypass all four "
+            "0.10 m² for holes and 50 m² for loops. It also bridges narrow V-shaped cuts "
+            "up to 0.20 m wide and merges likely split crossings up to 2.50 m long. "
+            "Small nudges up to 2 m can be aligned with the main direction of a road. "
+            "Clear the checkbox to bypass all seven "
             "settings.\n\n"
             "Expand Advanced Parameters to customize the preset. Choose Rounded bow for "
             "curved bends. Set either area limit to zero to preserve those features. "
-            "Zero straightening turns off corner shaping and junction alignment.\n\n"
+            "Set a distance limit to zero to disable that repair. Zero straightening "
+            "turns off corner shaping and initial alignment. Nudge and crossing repairs "
+            "are independent and may move junctions further.\n\n"
             "Use the hole area threshold only for unwanted gaps. The working polygon fills "
             "holes up to this area, so the output can cross those gaps. The loop area threshold "
             "merges compact, empty junction loops with at least three connections. Both area "
-            "settings can change network topology. Check real islands before enabling them."
+            "settings can change network topology. Lines can also cross repaired notches. "
+            "Review narrow barriers and staggered junctions before using the result for routing."
         )
 
     def add_advanced(self, parameter):
@@ -112,6 +121,9 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
             ("STRAIGHTEN", "Straightening tolerance (m)"),
             ("HOLE_AREA", "Ignore polygon holes up to (m²)"),
             ("LOOP_AREA", "Collapse empty junction loops up to (m²)"),
+            ("NOTCH_WIDTH", "Bridge V-shaped notches up to (m)"),
+            ("CROSSING_LENGTH", "Merge split crossings up to (m)"),
+            ("NUDGE", "Ignore small nudges up to (m)"),
         ):
             self.add_advanced(
                 QgsProcessingParameterNumber(
@@ -130,7 +142,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         elif self.parameterAsBool(parameters, "GENERALIZE", context):
             values = parameters
         else:
-            return 0.0, 0.0, 0.0, False
+            return 0.0, 0.0, 0.0, False, 0.0, 0.0, 0.0
 
         style = self.parameterAsEnum(values, "CORNER_STYLE", context)
         tolerance = self.parameterAsDouble(values, "STRAIGHTEN", context)
@@ -138,7 +150,10 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
             tolerance = 1.0
         holes = self.parameterAsDouble(values, "HOLE_AREA", context)
         loops = self.parameterAsDouble(values, "LOOP_AREA", context)
-        return tolerance, holes, loops, style == 2
+        notches = self.parameterAsDouble(values, "NOTCH_WIDTH", context)
+        crossings = self.parameterAsDouble(values, "CROSSING_LENGTH", context)
+        nudges = self.parameterAsDouble(values, "NUDGE", context)
+        return tolerance, holes, loops, style == 2, notches, crossings, nudges
 
     def processAlgorithm(self, parameters, context, feedback):
         try:
@@ -160,14 +175,18 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
 
         spacing = self.parameterAsDouble(parameters, "SPACING", context)
         prune = self.parameterAsBool(parameters, "PRUNE", context)
-        from .cartography import collapse_loops, fill_small_holes, straighten
+        from .cartography import close_notches, collapse_loops, fill_small_holes, merge_crossings, straighten
 
-        tolerance, hole_area, loop_area, rounded = self.cleanup_settings(parameters, context)
-        if tolerance or hole_area or loop_area:
+        from .orientation import suppress_nudges
+
+        (tolerance, hole_area, loop_area, rounded,
+         notches, crossings, nudges) = self.cleanup_settings(parameters, context)
+        if tolerance or hole_area or loop_area or notches or crossings or nudges:
             corners = ("Rounded bow" if rounded else "L-shaped") if tolerance else "Off"
             feedback.pushInfo(
                 f"Generalization — corners {corners}, straightening {tolerance:g} m, "
-                f"holes {hole_area:g} m², loops {loop_area:g} m²."
+                f"holes {hole_area:g} m², loops {loop_area:g} m², "
+                f"notches {notches:g} m, split crossings {crossings:g} m, nudges {nudges:g} m."
             )
         fields = QgsFields()
         fields.append(QgsField("source_fid", QVariant.LongLong))
@@ -195,6 +214,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
                 if feedback.isCanceled():
                     break
                 part = fill_small_holes(part, hole_area, feedback)
+                part = close_notches(part, notches, feedback)
                 graph = build_graph(part, spacing, feedback)
                 if feedback.isCanceled():
                     break
@@ -209,6 +229,14 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
                     lines = straighten(graph, part, tolerance, feedback, rounded=rounded)
                 else:
                     lines = (shp.LineString(chain) for chain in chain_edges(graph))
+                if not tolerance and (crossings or nudges):
+                    lines = list(lines)
+                if crossings and not feedback.isCanceled():
+                    feedback.setProgressText("Checking split four-way crossings")
+                    lines = merge_crossings(lines, part, crossings, feedback)
+                if nudges and not feedback.isCanceled():
+                    feedback.setProgressText("Aligning roads to their main direction")
+                    lines = suppress_nudges(lines, part, nudges, feedback)
                 for line in lines:
                     if feedback.isCanceled():
                         break

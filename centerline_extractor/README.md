@@ -10,13 +10,13 @@ Start with the 1.5 m boundary sampling interval. A smaller interval captures mor
 
 ## Generalize centerlines
 
-Tick **Generalize centerlines** in the main dialog to apply the preset in one click. It uses L-shaped corners, 1.25 m straightening, a 0.10 m² hole limit and a 50 m² loop limit. Sampling and corner spur pruning stay independent.
+Tick **Generalize centerlines** in the main dialog to apply the preset in one click. It uses L-shaped corners, 1.25 m straightening, a 0.10 m² hole limit, a 50 m² loop limit, a 0.20 m notch width, a 2.50 m crossing length and a 2 m nudge limit. Sampling and corner spur pruning stay independent.
 
-Clear the checkbox to bypass all four settings. The advanced fields become inactive and keep your edits while the dialog stays open. The checkbox starts off.
+Clear the checkbox to bypass all seven settings. The advanced fields become inactive and keep your edits while the dialog stays open. The checkbox starts off.
 
 ## Advanced parameters
 
-With generalization enabled, expand **Advanced Parameters** to edit just the settings you need. To straighten roads and keep islands and loops, set both area limits to zero.
+With generalization enabled, expand **Advanced Parameters** to edit just the settings you need. For line shaping alone, set both area limits and all three repair distances to zero.
 
 **Corner style** defaults to L-shaped. Straight approaches meet at a sharp corner where the geometry permits. Oblique bends keep their street directions. Automatic uses the same sharp treatment when straightening is active.
 
@@ -28,9 +28,15 @@ With generalization enabled, expand **Advanced Parameters** to edit just the set
 
 **Collapse empty junction loops up to (m²)** merges compact empty loops with at least three junctions into one shared node. A high threshold can remove real small loops. Set it to zero to skip this step.
 
+**Bridge V-shaped notches up to (m)** Closes triangular cuts in the working copy when the tip lies between the shoulders and the depth exceeds six times the opening width. This can remove spurious branches. Lines can cross a repaired cut. Set NOTCH_WIDTH to zero to keep narrow barriers.
+
+**Merge split crossings up to (m)** Looks for short links between three-way junctions where the four roads line up in opposite pairs. A match moves both junctions to the midpoint of the link. The tool rejects new crossings and overlaps. Check offset side streets and set CROSSING_LENGTH to zero if they must stay separate.
+
+**Ignore small nudges up to (m)** NUDGE follows the main direction over stretches of at least 8 m, including clear continuations through T-junctions. It checks the heading, lateral offset and distance to the road edge. Side roads stay connected. Start with 2 m or use 0.5 m for gentler edits. Check gradual curves and set this to zero to skip the final alignment.
+
 ## Mutrah example
 
-The comparison shows the original extraction and the L-shaped result at the same scale. Both use 2.5 m boundary sampling and pruning. The generalized version uses 1.25 m straightening, a 0.10 m² hole threshold and a 50 m² loop threshold.
+The comparison shows the original extraction and the L-shaped result at the same scale. Both use 2.5 m boundary sampling and pruning. Notch, crossing and nudge repairs are off in this example. The generalized version uses 1.25 m straightening, a 0.10 m² hole threshold and a 50 m² loop threshold.
 
 ![Mutrah centerlines before and after cleanup at a T-junction, a corner and a small loop](docs/Centerline-comparison.png)
 
@@ -38,7 +44,7 @@ With these settings, 20 lines crossed gaps filled in the working copy. Use zero 
 
 ## Output and compatibility
 
-Centerline checks proposed edits against the working polygon and other lines in the same part. It can keep the original geometry where a change would cause a crossing or exceed the tolerance. The straightening tolerance applies after hole and loop cleanup.
+Centerline checks proposed edits against the working polygon and other lines in the same part. It can keep the original geometry where a change would cause a crossing or exceed the tolerance. The straightening tolerance applies after hole, notch and loop cleanup. Crossing repair and nudge suppression follow with their own distance limits. The limits can add up.
 
 Output uses the input CRS. Lines split at junctions and can form closed loops. The fields **source_fid** and **length_m** record the source feature and final line length. Compare with reference data for accuracy-sensitive work.
 

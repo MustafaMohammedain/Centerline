@@ -2,9 +2,9 @@
 name=Centerline
 description=Extract polygon centerlines as a connected vector network
 about=Builds centerlines from polygon boundaries, including interior rings, using a sampled Voronoi diagram. Adds an algorithm to the Processing Toolbox.
-version=1.4.0
+version=1.5.0
 icon=icon.svg
-changelog=One Generalize centerlines checkbox with four editable advanced settings.
+changelog=Repair narrow V-shaped cuts and merge split four-way crossings. Follow the main road direction through small nudges. All three limits are editable under Advanced Parameters.
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 author=Mustafa Mohammedain
