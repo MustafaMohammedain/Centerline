@@ -34,6 +34,14 @@ With generalization enabled, expand **Advanced Parameters** to edit just the set
 
 **Ignore small nudges up to (m)** NUDGE follows the main direction over stretches of at least 8 m, including clear continuations through T-junctions. It checks the heading, lateral offset and distance to the road edge. Side roads stay connected. Start with 2 m or use 0.5 m for gentler edits. Check gradual curves and set this to zero to skip the final alignment.
 
+## How generalization changes road junctions
+
+Read each row from left to right to compare the original extraction, the previous generalization and the result from Centerline 1.5.0. The maps use the same extent within each row.
+
+[![A straighter main road through a T-junction, removal of false branches at a narrow cut, and two nearby junctions merged into a single four-way crossing](docs/Centerline-Comparison-1.5.0.png)](docs/Centerline-Comparison-1.5.0.png)
+
+The right column uses 1.5 m boundary sampling, L-shaped corners and a 2 m nudge limit. Check the middle row before bridging notches where narrow gaps represent real barriers.
+
 ## Mutrah example
 
 The comparison shows the original extraction and the L-shaped result at the same scale. Both use 2.5 m boundary sampling and pruning. Notch, crossing and nudge repairs are off in this example. The generalized version uses 1.25 m straightening, a 0.10 m² hole threshold and a 50 m² loop threshold.
@@ -50,4 +58,4 @@ Output uses the input CRS. Lines split at junctions and can form closed loops. T
 
 The Processing algorithm ID is **centerline_extractor:extract_centerlines**. Pass **GENERALIZE=True** to apply the preset with optional overrides or **GENERALIZE=False** to bypass it. Calls that omit GENERALIZE keep the previous parameter behavior. QGIS needs Shapely 2.x, NumPy and NetworkX. Large polygons use up to eight workers.
 
-CL-02B is the plugin icon. The package also contains the CL-02 and CL-02A SVG alternatives.
+CL-02A is the plugin icon. The package also includes CL-02 and CL-02B as alternative SVGs.
