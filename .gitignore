@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.gpkg
+*.gpkg-*
+*.qgz
+*.qgs
+archive/
+docs/design/
+docs/research/
+prototypes/

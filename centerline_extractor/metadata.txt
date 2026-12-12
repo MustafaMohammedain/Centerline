@@ -1,0 +1,18 @@
+[general]
+name=Centerline
+description=Extract polygon centerlines as a connected vector network
+about=Builds centerlines from polygon boundaries, including interior rings, using a sampled Voronoi diagram. Adds an algorithm to the Processing Toolbox.
+version=1.4.0
+icon=icon.svg
+changelog=One Generalize centerlines checkbox with four editable advanced settings.
+qgisMinimumVersion=3.34
+qgisMaximumVersion=4.99
+author=Mustafa Mohammedain
+repository=https://github.com/MustafaMohammedain/Centerline
+homepage=https://github.com/MustafaMohammedain/Centerline
+tracker=https://github.com/MustafaMohammedain/Centerline/issues
+supportsQt6=True
+email=
+category=Vector
+tags=polygon,centerline,skeleton,voronoi
+hasProcessingProvider=yes
