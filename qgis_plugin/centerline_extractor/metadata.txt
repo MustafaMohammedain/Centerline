@@ -1,0 +1,18 @@
+[general]
+name=Centerline
+version=1.0.0
+description=Extract centerlines from road polygons and other narrow features in QGIS.
+about=Builds a line network from polygon boundaries and splits it at junctions. Optional generalization straightens roads, shapes bends and repairs small gaps. Requires a projected CRS in metres, Shapely 2.x, NumPy and NetworkX.
+author=Mustafa Mohammedain
+email=
+qgisMinimumVersion=3.34
+qgisMaximumVersion=4.99
+supportsQt6=True
+hasProcessingProvider=yes
+category=Vector
+tags=centerline,polygon,road network,medial axis,voronoi,generalization
+icon=icon.svg
+homepage=https://github.com/MustafaMohammedain/Centerline
+repository=https://github.com/MustafaMohammedain/Centerline
+tracker=https://github.com/MustafaMohammedain/Centerline/issues
+changelog=1.0.0 - Polygon centerline extraction, corner pruning and optional network generalization with seven adjustable settings.

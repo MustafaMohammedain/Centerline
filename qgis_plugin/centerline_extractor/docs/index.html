@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centerline 1.0.0 | QGIS user guide</title>
+<link rel="icon" href="../icon.svg">
+<style>
+body{max-width:860px;margin:auto;padding:24px;font:16px/1.55 system-ui,sans-serif;color:#193149}
+header{display:flex;gap:16px;align-items:center;border-bottom:2px solid #94a9b7;padding-bottom:16px}
+h1,h2{line-height:1.2;letter-spacing:-.02em}h1{margin:0}h2{margin-top:1.6em}
+figure{margin:1.25rem 0}figure img{width:100%;height:auto}figcaption,small{font-size:.9em}
+th,td{padding:.55em;text-align:left;vertical-align:top;border-bottom:1px solid #94a9b7}
+table{border-collapse:collapse;width:100%;font-size:.95rem}aside{padding:.8em 1em;border-left:4px solid #d04a30;background:#8495a51c}
+a{color:#006c75}li{margin:.4em 0}code{overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){body{background:#152433;color:#eef5fa}a{color:#68d4cc}}
+</style>
+</head>
+<body>
+<header><img src="../icon.svg" width="66" height="66" alt=""><div><h1>Centerline</h1>QGIS Processing · User guide · 1.0.0</div></header>
+<p>Extract a line network from road footprints and other narrow polygons. Each line ends at a junction or a dead end, or forms a closed loop.</p>
+<h2>Run the tool</h2>
+<ol>
+<li>Open <strong>Processing → Toolbox → Centerline → Extract polygon centerlines</strong>.</li>
+<li>Select a projected polygon layer with metre units. Dissolve connected roads first if their shared boundaries should disappear. The tool processes each polygon part separately.</li>
+<li>Start with a <strong>1.5 m</strong> boundary sampling interval. Reduce it to follow finer details. Smaller intervals take longer to process.</li>
+<li>Leave <strong>Prune short corner branches</strong> on to trim branches at flat ends and corners. This works independently of generalization.</li>
+<li>Choose a temporary layer or a GeoPackage and select <strong>Run</strong>. Repeat with <strong>Generalize centerlines</strong> enabled to compare the two results.</li>
+</ol>
+<h2>Generalize centerlines</h2>
+<p>The checkbox starts off. Enable it to apply the full preset. Expand <strong>Advanced Parameters</strong> to change any setting. Clearing the checkbox bypasses all seven controls and keeps your values while the dialog is open.</p>
+<table>
+<thead><tr><th>Setting</th><th>Preset</th><th>When to adjust it</th></tr></thead>
+<tbody>
+<tr><td>Corner style</td><td>L-shaped</td><td>Use Rounded bow for a tangent arc. L-shaped extends the approaches without forcing a right angle. Automatic uses the sharp treatment.</td></tr>
+<tr><td>Straightening tolerance</td><td>1.25 m</td><td>Lower it to retain small bends. Zero disables initial alignment and corner shaping.</td></tr>
+<tr><td>Ignore polygon holes up to</td><td>0.10 m²</td><td>Fill small gaps in a working copy. Use zero to keep every island.</td></tr>
+<tr><td>Collapse empty junction loops up to</td><td>50 m²</td><td>Replace compact empty loops with at least three junctions by a shared node. Use zero to keep small loops.</td></tr>
+<tr><td>Bridge V-shaped notches up to</td><td>0.20 m</td><td>Close narrow cuts deeper than six times their opening width. Use zero where a cut represents a real barrier.</td></tr>
+<tr><td>Merge split crossings up to</td><td>2.50 m</td><td>Join two three-way junctions at the link midpoint when the approaches align. Use zero to keep offset side streets separate.</td></tr>
+<tr><td>Ignore small nudges up to</td><td>2 m</td><td>Follow the main direction over stretches of at least 8 m. Lower this on gentle curves. Zero skips the final alignment.</td></tr>
+</tbody></table>
+<p>For straightening alone, leave the first two settings active and set the other five limits to zero. The limits apply to separate steps and can add up.</p>
+<aside><strong>Before using the network for routing</strong>, check barriers, islands and staggered crossings. Lines can cross filled gaps. Loop and crossing repairs can change which roads connect. Your input layer stays unchanged.</aside>
+<h2>Read the junctions</h2>
+<figure><a href="junctions.png"><img src="junctions.png" alt="Three junctions comparing generalization off, straightening only and the full preset"></a>
+<figcaption>Compare the through road in the first row, the cut in the second and the number of junction nodes in the third. Select the image to view it at full size.</figcaption></figure>
+<h2>Mutrah, Muscat</h2>
+<figure><a href="mutrah.png"><img src="mutrah.png" alt="A T-junction, bend and loop before and after generalization"></a>
+<figcaption>Both runs use 2.5 m sampling and pruning. The right column uses L-shaped corners, 1.25 m straightening and the preset hole and loop limits. Notch, crossing and nudge repairs are off.</figcaption></figure>
+<h2>Output</h2>
+<p>The output keeps the input CRS. Each 2D line stores the source polygon ID in <code>source_fid</code> and its final length in metres in <code>length_m</code>.</p>
+<p>Processing ID<br><code>centerline_extractor:extract_centerlines</code></p>
+<p>Use a QGIS Python environment with Python 3.10+, NumPy, NetworkX and Shapely 2.x with GEOS 3.10+.</p>
+<footer><small>Mustafa Mohammedain · <a href="https://github.com/MustafaMohammedain/Centerline">Project</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</small></footer>
+</body></html>

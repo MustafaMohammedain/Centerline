@@ -1,90 +1,150 @@
-# <img src="centerline_extractor/icon.svg" width="40" align="absmiddle" alt=""> Centerline for QGIS
+<p align="center">
+  <img src="qgis_plugin/centerline_extractor/icon.svg" alt="Centerline icon" width="96" height="96" />
+</p>
 
-Extract a connected line network from road footprints, alleys and other narrow polygons. Centerline follows bends, splits lines at junctions and preserves routes around polygon holes. An optional generalization step straightens the linework for mapping.
+<h1 align="center">Centerline</h1>
 
-**[Download Centerline 1.5.1](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.5.1.zip)** · [User guide](centerline_extractor/README.md) · [Report an issue](https://github.com/MustafaMohammedain/Centerline/issues)
+<p align="center">
+  <b>Extract centerlines from road polygons and other narrow features in QGIS 3 &amp; 4</b><br/>
+  Junctions and interior holes · Sharp or rounded bends · Optional network generalization
+</p>
 
-## Quick start
+<p align="center">
+  <img src="https://img.shields.io/badge/QGIS-3.34%2B%20%7C%204.x-589632?style=flat-square&logo=qgis&logoColor=white" alt="QGIS 3.34+ and 4.x" />
+  <img src="https://img.shields.io/badge/Qt-Qt5%20%7C%20Qt6-41CD52?style=flat-square&logo=qt&logoColor=white" alt="Qt5 and Qt6" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/Version-1.0.0-155e75?style=flat-square" alt="Version 1.0.0" />
+</p>
 
-1. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select `Centerline-1.5.1.zip` and enable **Centerline**.
-2. In the **Processing Toolbox**, search for **Extract polygon centerlines**.
-3. Choose a polygon layer in a projected CRS with metre units. Dissolve adjoining or overlapping polygons first if they form a single network.
-4. Start with **1.5 m** boundary sampling and corner pruning enabled. Select a GeoPackage destination or use a temporary layer.
-5. For cleaner map linework, tick **Generalize centerlines**. Expand **Advanced Parameters** to adjust individual settings, then run the tool.
+<p align="center">
+  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/centerline_extractor.zip"><b>Download QGIS Plugin</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/examples/simple_road.zip">Test Shapefile</a> &nbsp;·&nbsp;
+  <a href="https://github.com/MustafaMohammedain/Centerline/issues">Report an Issue</a>
+</p>
 
-Centerline processes polygon parts independently. The output keeps the input CRS and records the source feature ID in `source_fid` and the final line length in `length_m`.
+## Why Centerline?
 
-## Generalization
+A road polygon records the edges of the pavement. For a street map, you often need one line through the middle, split wherever roads meet. The difficult parts are the junctions. A narrow cut in the boundary can create two extra branches, and a single crossing can appear as two T-junctions a metre apart.
 
-The checkbox starts off. Enabling it applies all seven settings together. Clearing it bypasses the edits and retains your values while the dialog is open.
+**Centerline** extracts a network from the polygon boundary. Enable **Generalize centerlines** to follow the main road direction through small offsets, clean up junctions and control how bends are drawn.
 
-| Advanced parameter | Preset | Effect |
+[![Three road junctions with generalization off, straightening alone and the full preset](qgis_plugin/centerline_extractor/docs/junctions.png)](qgis_plugin/centerline_extractor/docs/junctions.png)
+
+The middle row shows why straightening alone can leave extra branches. Bridging the narrow cut before extraction removes the branches at their source. In the last row, the dots mark the junctions on either side of a short link.
+
+## Key Features
+
+- **Network extraction** — follows the outer boundary and interior rings of each polygon part. Lines split at junctions.
+- **Corner pruning** — trims short branches near corners and flat road ends independently of generalization.
+- **Road alignment** — follows a clear through road across a T-junction while keeping the side street attached.
+- **Corner styles** — extend straight approaches to a sharp corner or join them with a tangent arc.
+- **Large polygons** — process overlapping tiles with up to eight workers.
+- **QGIS Processing** — run from the Toolbox, a model, batch processing or the QGIS Python console.
+
+## Installation
+
+1. Download [centerline_extractor.zip](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/centerline_extractor.zip). Keep the installer zipped.
+2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select the installer and enable **Centerline**.
+3. Open **Processing → Toolbox** and search for **Extract polygon centerlines**.
+
+The plugin uses Python 3.10+, NumPy, NetworkX and Shapely 2.x with GEOS 3.10+. If a dependency is missing, install it in the Python environment used by QGIS. The plugin has been tested with QGIS 4.0.3 on Windows.
+
+## Usage
+
+1. Choose a polygon layer in a **projected CRS with metre units**. Dissolve adjoining road polygons first if they should form one network.
+2. Start with **1.5 m** boundary sampling and **Prune short corner branches** enabled. Smaller intervals capture finer detail and take longer.
+3. Run once with **Generalize centerlines** off. Enable it for a second run and expand **Advanced Parameters** to adjust individual settings.
+4. Save the result to a GeoPackage or use a temporary layer.
+
+**Try the [sample road](examples/simple_road.zip).** Extract the ZIP and open `Simple_Road.shp` in QGIS. It contains one synthetic polygon in EPSG:32640. With L-shaped corners selected, compare nudge limits of **0 m** and **2 m** on the left arm. Then try **Rounded bow** at the right-hand bend.
+
+### Advanced Parameters
+
+The main checkbox starts off. Turning it on applies all seven settings. Set an individual numeric limit to zero to skip that operation.
+
+| Parameter | Default | What it controls |
 | --- | ---: | --- |
-| Corner style | L-shaped | Extends approaches to a sharp bend. Choose **Rounded bow** for tangent arcs. |
-| Straightening tolerance | 1.25 m | Simplifies small deviations and aligns connected junctions. |
-| Ignore polygon holes up to | 0.10 m² | Fills tiny gaps in a working copy before extraction. |
-| Collapse empty junction loops up to | 50 m² | Merges compact, empty junction loops into a shared node. |
-| Bridge V-shaped notches up to | 0.20 m | Closes deep, narrow cuts that can produce false branches. |
-| Merge split crossings up to | 2.50 m | Replaces a short link between two three-way junctions with a single four-way node when the approaches align. |
-| Ignore small nudges up to | 2.00 m | Uses the main road direction through local offsets and T-junctions. Side streets follow their shared node. |
+| Corner style | L-shaped | Choose Automatic, L-shaped or Rounded bow. Automatic uses sharp bends when straightening is active. |
+| Straightening tolerance | 1.25 m | Simplifies lines and aligns junction approaches. Zero also disables corner shaping. |
+| Ignore polygon holes up to | 0.10 m² | Fills small holes in a working copy before extraction. |
+| Collapse empty junction loops up to | 50 m² | Replaces a compact, empty loop with a shared junction. |
+| Bridge V-shaped notches up to | 0.20 m | Closes deep cuts with narrow openings along polygon edges. |
+| Merge split crossings up to | 2.50 m | Combines a pair of close T-junctions when their four approaches line up. |
+| Ignore small nudges up to | 2.00 m | Reduces local offsets along a longer stretch of road. |
 
-**For ordinary straightening alone, set both area limits and all three repair distances to zero.** Filling a hole lets a line cross the original gap. Collapsing a loop can remove a real route. Review traffic islands, narrow barriers and offset side streets before using the result for routing. A line may cross a repaired notch. Merging a crossing can move each junction by up to half the connector length, in addition to straightening.
+**Check traffic islands and staggered crossings before routing.** Hole and notch repairs can carry lines across gaps in the source polygon. Loop and crossing repairs can change connectivity. Each step has its own limit, so the straightening tolerance alone does not bound total displacement.
 
-Nudge suppression runs last. The 2 m limit applies to this step only. It favors a longer straight alignment where local headings agree. Use a lower value on gently curving roads. A value of zero disables it.
+### Mutrah, Muscat
 
-### How generalization changes road junctions
+Both columns use 2.5 m boundary sampling and corner pruning. The right column uses L-shaped corners, 1.25 m straightening, a 0.10 m² hole limit and a 50 m² loop limit. The other three repairs are off.
 
-Read each row from left to right to compare the original extraction, the previous generalization and the result from Centerline 1.5.0. The maps use the same extent within each row.
+[![A T-junction, a corner and a small loop in Mutrah before and after generalization](qgis_plugin/centerline_extractor/docs/mutrah.png)](qgis_plugin/centerline_extractor/docs/mutrah.png)
 
-[![A straighter main road through a T-junction, removal of false branches at a narrow cut, and two nearby junctions merged into a single four-way crossing](centerline_extractor/docs/Centerline-Comparison-1.5.0.png)](centerline_extractor/docs/Centerline-Comparison-1.5.0.png)
+## Output Attributes
 
-The right column uses 1.5 m boundary sampling, L-shaped corners and a 2 m nudge limit. Check the middle row before bridging notches where narrow gaps represent real barriers.
+Each output feature is a 2D line in the input CRS. A polygon can produce multiple lines. Disconnected polygon parts remain separate.
 
-### Example from Mutrah, Oman
+| Field | Type | Description |
+| --- | --- | --- |
+| `source_fid` | Integer (64-bit) | Feature ID of the input polygon |
+| `length_m` | Double | Final line length in metres |
 
-The two columns use the same road polygons and 2.5 m sampling interval. The right column uses the original four settings with all three new repairs off. The examples show a T-junction, a bend and a loop around a small gap.
+## QGIS Python Console
 
-![Original and generalized centerlines at three locations in Mutrah](centerline_extractor/docs/Centerline-comparison.png)
-
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.
-
-## Processing and dependencies
-
-Tested with QGIS 4.0.3 on Windows. The plugin metadata specifies QGIS 3.34 through 4.x. The Python environment used by QGIS needs Shapely 2.x, NumPy and NetworkX.
-
-Centerline samples the polygon boundary and builds an interior Voronoi network. Large polygons use overlapping tiles and up to eight workers. Smaller sampling intervals increase detail and processing time. The result is an estimate of the centerline, especially where road widths change or several streets meet.
-
-Run this example in the QGIS Python console with a projected polygon layer selected.
+Select a projected polygon layer and run the following example to straighten bends while preserving holes, notches and separate junctions.
 
 ```python
 import processing
+from qgis.core import QgsProject
 
-result = processing.run(
-    "centerline_extractor:extract_centerlines",
-    {
-        "INPUT": iface.activeLayer(),
-        "SPACING": 1.5,
-        "PRUNE": True,
-        "GENERALIZE": True,
-        "HOLE_AREA": 0.0,
-        "LOOP_AREA": 0.0,
-        "NOTCH_WIDTH": 0.0,
-        "CROSSING_LENGTH": 0.0,
-        "NUDGE": 0.0,
-        "OUTPUT": "TEMPORARY_OUTPUT",
-    },
-)
+result = processing.run("centerline_extractor:extract_centerlines", {
+    "INPUT": iface.activeLayer(),
+    "SPACING": 1.5,
+    "PRUNE": True,
+    "GENERALIZE": True,
+    "CORNER_STYLE": 1,
+    "STRAIGHTEN": 1.25,
+    "HOLE_AREA": 0,
+    "LOOP_AREA": 0,
+    "NOTCH_WIDTH": 0,
+    "CROSSING_LENGTH": 0,
+    "NUDGE": 0,
+    "OUTPUT": "TEMPORARY_OUTPUT",
+})
 QgsProject.instance().addMapLayer(result["OUTPUT"])
 ```
 
-## Development
+## How It Works
 
-Run the checks from the repository root in a QGIS Python environment with the Processing plugin available.
+Centerline samples the polygon edges, constructs a Voronoi diagram and keeps the line segments covered by the working polygon. It joins these segments into a graph, prunes corner branches when requested and traces lines between network nodes. Generalization checks proposed edits against the working polygon and other lines in the same part.
 
-```shell
+The result estimates the geometric centre of a footprint. Wide intersections, changing road widths and overlapping roads at different elevations need a visual check.
+
+## Project Structure
+
+| Path | Contents |
+| --- | --- |
+| [qgis_plugin/centerline_extractor](qgis_plugin/centerline_extractor/) | QGIS provider, Processing algorithm, geometry engine and offline help |
+| [examples](examples/) | Synthetic road polygon for testing |
+| [tests](tests/) | Geometry, dialog and Processing checks |
+| [tools](tools/) | Installer build and validation script |
+| [dist](dist/) | Installable QGIS ZIP |
+
+## Development & Testing
+
+Run from the repository root. The first two checks use the geometry dependencies. The dialog and installer checks need a QGIS Python environment with Processing available.
+
+```bash
+python -m pip install -r requirements.txt
 python -m tests.check_engine
 python -m tests.check_repairs
 python -m tests.check_generalization
+python tools/build_qgis_plugin.py
+python -m tests.check_installer
 ```
 
-Build the installer with `python tools/build_zip.py`. The script reads the version from [metadata.txt](centerline_extractor/metadata.txt) and packages the plugin folder under `dist/`. Use the versioned installer for QGIS. GitHub’s source archive contains the full development project.
+## Credits
+
+Developed by **Mustafa Mohammedain**. Geometry operations use [Shapely](https://shapely.readthedocs.io/) and [NetworkX](https://networkx.org/).
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.

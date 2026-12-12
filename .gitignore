@@ -10,7 +10,5 @@ Thumbs.db
 *.gpkg-*
 *.qgz
 *.qgs
-archive/
-docs/design/
-docs/research/
-prototypes/
+dist/*
+!dist/centerline_extractor.zip
