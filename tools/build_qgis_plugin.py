@@ -7,7 +7,6 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "qgis_plugin" / "centerline_extractor"
-OUTPUT = ROOT / "dist" / f"{PACKAGE.name}.zip"
 
 
 def main():
@@ -17,6 +16,7 @@ def main():
     version = info["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected a three-part version in metadata.txt")
+    output = ROOT / "dist" / f"Centerline-{version}.zip"
     files = [p for p in PACKAGE.rglob("*") if p.is_file()
              and not any(part.startswith((".", "__pycache__")) for part in p.relative_to(PACKAGE).parts)
              and p.suffix in {".py", ".txt", ".svg", ".png", ".html"}]
@@ -31,9 +31,9 @@ def main():
         if (help_page.parent / src).resolve() not in files:
             raise ValueError(f"Missing help image {src}")
 
-    OUTPUT.parent.mkdir(exist_ok=True)
-    with TemporaryDirectory(dir=OUTPUT.parent) as temp:
-        target = Path(temp) / OUTPUT.name
+    output.parent.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        target = Path(temp) / output.name
         with ZipFile(target, "w") as archive:
             for path in sorted(files):
                 entry = ZipInfo(path.relative_to(PACKAGE.parent).as_posix())
@@ -46,8 +46,8 @@ def main():
         with ZipFile(target) as archive:
             if archive.testzip() is not None:
                 raise ValueError("ZIP integrity check failed")
-        target.replace(OUTPUT)
-    print(f"{info['name']} {version} - {OUTPUT}")
+        target.replace(output)
+    print(f"{info['name']} {version} - {output}")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,10 @@ def main():
 
     Processing.initialize()
     with TemporaryDirectory() as folder:
-        with ZipFile(ROOT / "dist" / "centerline_extractor.zip") as installer:
+        source = ConfigParser(interpolation=None)
+        source.read(ROOT / "qgis_plugin/centerline_extractor/metadata.txt", encoding="utf-8")
+        version = source["general"]["version"]
+        with ZipFile(ROOT / "dist" / f"Centerline-{version}.zip") as installer:
             assert installer.testzip() is None
             assert all(name.startswith("centerline_extractor/") for name in installer.namelist())
             installer.extractall(folder)
@@ -38,7 +41,8 @@ def main():
             algorithm = app.processingRegistry().algorithmById(algorithm_id)
             assert algorithm and not algorithm.icon().pixmap(32, 32).isNull()
             help_file = Path(QUrl(algorithm.helpUrl()).toLocalFile())
-            assert metadata["general"]["version"] in help_file.read_text(encoding="utf-8")
+            assert metadata["general"]["version"] == version
+            assert version in help_file.read_text(encoding="utf-8")
             for image in ("junctions.png", "mutrah.png"):
                 assert not QImage(str(help_file.parent / image)).isNull()
 

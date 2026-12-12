@@ -11,4 +11,4 @@ Thumbs.db
 *.qgz
 *.qgs
 dist/*
-!dist/centerline_extractor.zip
+!dist/Centerline-*.zip

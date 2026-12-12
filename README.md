@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/centerline_extractor.zip"><b>Download QGIS Plugin</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.0.0.zip"><b>Download QGIS Plugin</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/examples/simple_road.zip">Test Shapefile</a> &nbsp;·&nbsp;
   <a href="https://github.com/MustafaMohammedain/Centerline/issues">Report an Issue</a>
 </p>
@@ -43,7 +43,7 @@ The middle row shows why straightening alone can leave extra branches. Bridging 
 
 ## Installation
 
-1. Download [centerline_extractor.zip](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/centerline_extractor.zip). Keep the installer zipped.
+1. Download [Centerline-1.0.0.zip](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.0.0.zip). Keep the installer zipped.
 2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select the installer and enable **Centerline**.
 3. Open **Processing → Toolbox** and search for **Extract polygon centerlines**.
 
