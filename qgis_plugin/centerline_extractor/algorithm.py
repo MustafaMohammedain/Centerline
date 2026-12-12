@@ -79,17 +79,17 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         )
 
     def add_advanced(self, parameter):
-        parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.FlagAdvanced)
+        parameter.setFlags(parameter.flags() | QgsProcessingParameterDefinition.Flag.FlagAdvanced)
         self.addParameter(parameter)
 
     def initAlgorithm(self, config=None):
         self.addParameter(
-            QgsProcessingParameterFeatureSource("INPUT", "Input polygons", [QgsProcessing.TypeVectorPolygon])
+            QgsProcessingParameterFeatureSource("INPUT", "Input polygons", [QgsProcessing.SourceType.TypeVectorPolygon])
         )
         self.addParameter(
             QgsProcessingParameterNumber(
                 "SPACING", "Boundary sampling interval (m)",
-                QgsProcessingParameterNumber.Double, defaultValue=1.5, minValue=0.01,
+                QgsProcessingParameterNumber.Type.Double, defaultValue=1.5, minValue=0.01,
             )
         )
         self.addParameter(
@@ -118,11 +118,11 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         ):
             self.add_advanced(
                 QgsProcessingParameterNumber(
-                    key, label, QgsProcessingParameterNumber.Double,
+                    key, label, QgsProcessingParameterNumber.Type.Double,
                     defaultValue=CLEANUP_DEFAULTS[key], minValue=0.0,
                 )
             )
-        self.addParameter(QgsProcessingParameterFeatureSink("OUTPUT", "Centerlines", QgsProcessing.TypeVectorLine))
+        self.addParameter(QgsProcessingParameterFeatureSink("OUTPUT", "Centerlines", QgsProcessing.SourceType.TypeVectorLine))
 
     def cleanup_settings(self, parameters, context):
         # Older Processing calls specify independent thresholds and omit the switch.
@@ -161,7 +161,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         if source is None:
             raise QgsProcessingException(self.invalidSourceError(parameters, "INPUT"))
         crs = source.sourceCrs()
-        if not crs.isValid() or crs.isGeographic() or crs.mapUnits() != QgsUnitTypes.DistanceMeters:
+        if not crs.isValid() or crs.isGeographic() or crs.mapUnits() != QgsUnitTypes.DistanceUnit.DistanceMeters:
             raise QgsProcessingException("Reproject the input polygons to a projected CRS in metres, such as UTM.")
 
         spacing = self.parameterAsDouble(parameters, "SPACING", context)
@@ -182,7 +182,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         fields = QgsFields()
         fields.append(QgsField("source_fid", QVariant.LongLong))
         fields.append(QgsField("length_m", QVariant.Double))
-        sink, destination = self.parameterAsSink(parameters, "OUTPUT", context, fields, QgsWkbTypes.LineString, crs)
+        sink, destination = self.parameterAsSink(parameters, "OUTPUT", context, fields, QgsWkbTypes.Type.LineString, crs)
         if sink is None:
             raise QgsProcessingException(self.invalidSinkError(parameters, "OUTPUT"))
 
@@ -238,7 +238,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
                     if result_geometry.isNull():
                         raise QgsProcessingException(f"Could not convert a line for feature {feature.id()}.")
                     result.setGeometry(result_geometry)
-                    if not sink.addFeature(result, QgsFeatureSink.FastInsert):
+                    if not sink.addFeature(result, QgsFeatureSink.Flag.FastInsert):
                         raise QgsProcessingException("Could not write a centerline to the output layer.")
                     lines_written += 1
         if not feedback.isCanceled():

@@ -25,6 +25,8 @@ def main():
         version = source["general"]["version"]
         with ZipFile(ROOT / "dist" / f"Centerline-{version}.zip") as installer:
             assert installer.testzip() is None
+            license_text = installer.read("centerline_extractor/LICENSE").decode("utf-8")
+            assert license_text.strip() and license_text == (ROOT / "LICENSE").read_text(encoding="utf-8")
             assert all(name.startswith("centerline_extractor/") for name in installer.namelist())
             installer.extractall(folder)
         sys.path.insert(0, folder)
@@ -34,6 +36,8 @@ def main():
         assert package.parent == Path(folder).resolve()
         metadata = ConfigParser(interpolation=None)
         metadata.read(package / "metadata.txt", encoding="utf-8")
+        assert metadata["general"]["license"].strip()
+        assert "@" in metadata["general"]["email"]
         plugin = centerline_extractor.classFactory(None)
         plugin.initGui()
         try:
