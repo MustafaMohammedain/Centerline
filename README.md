@@ -13,11 +13,11 @@
   <img src="https://img.shields.io/badge/Qt-Qt5%20%7C%20Qt6-41CD52?style=flat-square&logo=qt&logoColor=white" alt="Qt5 and Qt6" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-b91c1c?style=flat-square" alt="GPL-3.0-or-later" />
-  <img src="https://img.shields.io/badge/Version-1.0.1-155e75?style=flat-square" alt="Version 1.0.1" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-155e75?style=flat-square" alt="Version 1.1.0" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.0.1.zip"><b>Download QGIS Plugin</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.1.0.zip"><b>Download QGIS Plugin</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/MustafaMohammedain/Centerline/raw/HEAD/examples/simple_road.zip">Test Shapefile</a> &nbsp;·&nbsp;
   <a href="https://github.com/MustafaMohammedain/Centerline/issues">Report an Issue</a>
 </p>
@@ -26,7 +26,7 @@
 
 A road polygon records the edges of the pavement. For a street map, you often need one line through the middle, split wherever roads meet. The difficult parts are the junctions. A narrow cut in the boundary can create two extra branches, and a single crossing can appear as two T-junctions a metre apart.
 
-Generates connected centreline networks from polygons, with optional geometric generalisation, junction refinement and corner smoothing.
+Generates connected centreline networks from polygons with width-aware geometric generalisation, corner-wedge spur pruning, junction refinement and corner smoothing.
 
 Requires a projected CRS in metres.
 
@@ -45,7 +45,7 @@ The middle row shows why straightening alone can leave extra branches. Bridging 
 
 ## Installation
 
-1. Download [Centerline-1.0.1.zip](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.0.1.zip). Keep the installer zipped.
+1. Download [Centerline-1.1.0.zip](https://github.com/MustafaMohammedain/Centerline/raw/HEAD/dist/Centerline-1.1.0.zip). Keep the installer zipped.
 2. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Select the installer and enable **Centerline**.
 3. Open **Processing → Toolbox** and search for **Extract polygon centerlines**.
 

@@ -1,8 +1,8 @@
 [general]
 name=Centerline
-version=1.0.1
+version=1.1.0
 description=Extract centrelines from polygons (roads, river channels, etc.).
-about=Generates connected centreline networks from polygons, with optional geometric generalisation, junction refinement and corner smoothing.
+about=Generates connected centreline networks from polygons with width-aware geometric generalisation, corner-wedge spur pruning, junction refinement and corner smoothing (enabled by default; uncheck for raw Voronoi extraction).
     Requires a projected CRS in metres.
 author=Mustafa Mohammedain
 email=mustafazadk@gmail.com
@@ -19,4 +19,5 @@ icon=icon.svg
 homepage=https://github.com/MustafaMohammedain/Centerline
 repository=https://github.com/MustafaMohammedain/Centerline
 tracker=https://github.com/MustafaMohammedain/Centerline/issues
-changelog=1.0.1 - Updated QGIS enum references for Qt6 compatibility, plugin description and author contact.
+changelog=1.1.0 - Added corner-wedge spur pruning, width-aware straightening, wide T-junction alignment, closed-ring corner sharpening, curve-preserving nudge suppression, enabled Generalize centerlines by default, and added comparison visuals.
+    1.0.1 - Updated QGIS enum references for Qt6 compatibility, plugin description and author contact.
