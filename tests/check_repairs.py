@@ -76,9 +76,43 @@ def check_nudges():
     jog = shp.LineString([(-30, 0), (-12, 0), (-6, 1), (6, 1), (12, 0), (30, 0)])
     assert len(suppress_nudges([jog], area, 2, feedback)[0].coords) == 2
 
+    # Smooth circular arc chords must not be flattened by nudge suppression.
+    angles = np.linspace(0, np.pi / 2, 17)
+    arc = shp.LineString([(380 * np.cos(a), 380 * np.sin(a)) for a in angles])
+    arc_band = arc.buffer(12.0, cap_style="flat")
+    kept = suppress_nudges([arc], arc_band, 2.0, feedback)[0]
+    assert len(kept.coords) == len(arc.coords)
+
+
+def check_width_aware_straightening():
+    from centerline_extractor.cartography import straighten
+    from centerline_extractor.engine import build_graph, remove_corner_spurs
+
+    feedback = Feedback()
+    # Narrow winding 2.4 m sliver: width-aware tolerance must prevent wall-hugging.
+    xs = np.linspace(0, 300, 120)
+    ys = 40 * np.sin(2 * np.pi * xs / 300)
+    sliver = shp.LineString(np.column_stack([xs, ys])).buffer(1.2, cap_style="flat")
+    graph = build_graph(sliver, 1.5, feedback)
+    remove_corner_spurs(graph, sliver, 1.5)
+    lines = straighten(graph, sliver, 1.25, feedback, rounded=False)
+    assert len(lines) == 1
+    mid_samples = [lines[0].interpolate(f, normalized=True) for f in np.linspace(0.1, 0.9, 50)]
+    min_clr = min(pt.distance(sliver.boundary) for pt in mid_samples)
+    assert min_clr >= 0.80, f"Sliver centerline hugged wall: {min_clr:.2f}m"
+
+    # Wide 24 m T-junction: width-aware fit_nodes aligns all three rays cleanly.
+    t_poly = shp.box(-200, -12, 200, 12).union(shp.box(-12, 0, 12, 200))
+    t_graph = build_graph(t_poly, 1.5, feedback)
+    remove_corner_spurs(t_graph, t_poly, 1.5)
+    t_lines = straighten(t_graph, t_poly, 1.25, feedback, rounded=False)
+    assert len(t_lines) == 3
+    assert sum(len(ln.coords) for ln in t_lines) == 6
+
 
 if __name__ == "__main__":
     check_notches()
     check_crossings()
     check_nudges()
+    check_width_aware_straightening()
     print("Repair checks passed")

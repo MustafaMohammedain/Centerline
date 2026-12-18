@@ -39,6 +39,29 @@ def boundary_tree(polygon):
     return shp.STRtree(chunks)
 
 
+def _is_corner_wedge(chain, radius, spacing, boundary_index):
+    """Detect a straight Voronoi bisector collapsing linearly into a convex corner."""
+    if radius <= 0 or len(chain) < 2:
+        return False
+    line = shp.LineString(chain)
+    length = line.length
+    if length <= 0 or length > 4.0 * radius:
+        return False
+    chord = hypot(chain[0][0] - chain[-1][0], chain[0][1] - chain[-1][1])
+    if chord < 0.96 * length:
+        return False
+    # Sample from junction (chain[-1]) toward tip (chain[0]).
+    fractions = np.linspace(0.0, 1.0, 9)
+    samples = shp.line_interpolate_point(line, 1.0 - fractions, normalized=True)
+    radii = shp.distance(samples, boundary_index.geometries[boundary_index.nearest(samples)])
+    if radii[-1] > max(1.5 * spacing, 0.15 * radius):
+        return False
+    if np.diff(radii).max() >= -0.03 * radius:
+        return False
+    expected = radii[0] * (1.0 - fractions) + radii[-1] * fractions
+    return bool(np.max(np.abs(radii - expected)) <= 0.07 * radius)
+
+
 def remove_corner_spurs(graph, polygon, spacing):
     boundary_index = boundary_tree(polygon)
     for _ in range(5):
@@ -61,10 +84,14 @@ def remove_corner_spurs(graph, polygon, spacing):
             short = []
             for chain in branches:
                 length = sum(hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(chain, chain[1:]))
-                if length <= max(2 * spacing, 1.6 * radius):
-                    short.append(chain)
+                is_wedge = (
+                    length > max(spacing, 1.2 * radius)
+                    and _is_corner_wedge(chain, radius, spacing, boundary_index)
+                )
+                if length <= max(2 * spacing, 1.6 * radius) or is_wedge:
+                    short.append((length, is_wedge, chain))
             if len(short) == 2 and len(branches) == 2 and graph.degree[junction] == 3:
-                first, second = (chain[0] for chain in short)
+                first, second = (chain[0] for _, _, chain in short)
                 cap = tuple((a + b) / 2 for a, b in zip(first, second, strict=True))
                 stem = shp.LineString([junction, cap])
                 # A butt cap leaves a pair of similarly short corner branches.
@@ -72,17 +99,16 @@ def remove_corner_spurs(graph, polygon, spacing):
                 nearest_segment = boundary_index.geometries[boundary_index.nearest(cap_point)]
                 if (
                     cap not in graph
-                    and stem.length >= spacing
-                    and nearest_segment.distance(cap_point) < 1.5 * spacing
+                    and stem.length >= 0.25 * spacing
+                    and nearest_segment.distance(cap_point) < max(1.5 * spacing, 0.25 * radius)
                     and polygon.covers(stem)
                 ):
-                    graph.remove_nodes_from(node for chain in short for node in chain[:-1])
+                    graph.remove_nodes_from(node for _, _, chain in short for node in chain[:-1])
                     graph.add_edge(junction, cap)
                     removed += 2
                     continue
-            for chain in short:
-                length = shp.LineString(chain).length
-                if length <= max(spacing, 1.2 * radius) and graph.degree[junction] > 2:
+            for length, is_wedge, chain in sorted(short, key=lambda item: item[0]):
+                if (length <= max(spacing, 1.2 * radius) or is_wedge) and graph.degree[junction] > 2:
                     graph.remove_nodes_from(chain[:-1])
                     removed += 1
         if not removed:

@@ -66,8 +66,13 @@ def adjustments(run, neighbors, limit):
         if np.max(np.abs(headings)) > radians(30):
             continue
         turns = np.diff(headings)
-        # Preserve sustained curvature. A local dogleg changes turn direction.
-        if (turns.min() >= -0.01 or turns.max() <= 0.01) and abs(turns.sum()) > radians(8):
+        has_junction = any(len(neighbors[v]) == 3 for v in part[1:-1])
+        monotonic = turns.min() >= -0.01 or turns.max() <= 0.01
+        # Preserve sustained curvature. A local dogleg reverses turn direction
+        # unless it is a degree-3 T-junction bow or negligible collinear noise.
+        if monotonic and not has_junction and abs(turns.sum()) > radians(1.5):
+            continue
+        if monotonic and abs(turns.sum()) > radians(8):
             continue
         if abs(headings[-1] - headings[0]) > radians(14):
             continue
@@ -96,17 +101,26 @@ def suppress_nudges(lines, polygon, limit, feedback):
         points = shp.points(coords)
         return shp.distance(points, tree.geometries[tree.nearest(points)])
 
-    # Keep the centerline away from the edge on genuine bends, particularly
-    # where a long chord would hug the inside of a narrow road.
-    before, after, _ = zip(*(item for group in groups for item in group))
-    keep = clearance(after) >= 0.8 * clearance(before)
+    # Keep the centerline away from the edge on genuine bends and narrow
+    # constrictions, checking both projected vertices and replacement chords.
+    check_before = []
+    check_after = []
+    group_slices = []
+    for group in groups:
+        start_idx = len(check_before)
+        for v_b, v_a, _ in group:
+            check_before.append(v_b)
+            check_after.append(v_a)
+        for (b0, a0, _), (b1, a1, _) in zip(group, group[1:]):
+            check_before.append(((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2))
+            check_after.append(((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2))
+        group_slices.append((start_idx, len(check_before)))
+    keep = clearance(check_after) >= 0.8 * clearance(check_before)
     edits = {}
     owners = {}
     anchors = {path[0] for path in paths if path[0] == path[-1]}
-    pos = 0
-    for group in groups:
-        ok = keep[pos:pos + len(group)].all()
-        pos += len(group)
+    for group, (start_idx, stop_idx) in zip(groups, group_slices, strict=True):
+        ok = keep[start_idx:stop_idx].all()
         if not ok or any(v in anchors for v, _, _ in group[1:-1]):
             continue
         changed_nodes = [v for v, _, _ in group[1:-1]]

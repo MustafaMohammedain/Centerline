@@ -67,10 +67,13 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
             "if they should form one network.\n\n"
             "Start with 1.5 m boundary sampling. Smaller intervals capture more detail "
             "and take longer. Pruning trims short branches at road ends and corners.\n\n"
-            "Enable Generalize centerlines to align roads and clean up junctions. "
-            "Expand Advanced Parameters to choose L-shaped or rounded bends and adjust "
-            "the limits. Set a numeric limit to zero to disable that operation. "
-            "Zero straightening also disables corner shaping.\n\n"
+            "Generalize centerlines is enabled by default to remove Voronoi sawtooth "
+            "jitter, align junctions and shape corners while clamping tolerances to "
+            "local corridor width so narrow strips stay centered. Uncheck it to keep "
+            "the raw Voronoi medial axis, or expand Advanced Parameters to choose "
+            "L-shaped or rounded bends and adjust individual limits. Set a numeric "
+            "limit to zero to disable that operation. Zero straightening also disables "
+            "corner shaping.\n\n"
             "Check narrow barriers, islands and offset side streets before routing. "
             "Filling holes or bridging notches can take lines across gaps in the original "
             "polygon. Loop and crossing repairs can change connectivity.\n\n"
@@ -96,7 +99,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
             QgsProcessingParameterBoolean("PRUNE", "Prune short corner branches", defaultValue=True)
         )
         generalize = QgsProcessingParameterBoolean(
-            "GENERALIZE", "Generalize centerlines", defaultValue=False
+            "GENERALIZE", "Generalize centerlines", defaultValue=True
         )
         generalize.setMetadata({
             "widget_wrapper": {"class": f"{__package__}.widgets.GeneralizeWidget"}
@@ -125,8 +128,9 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterFeatureSink("OUTPUT", "Centerlines", QgsProcessing.SourceType.TypeVectorLine))
 
     def cleanup_settings(self, parameters, context):
+        cleanup_keys = ("CORNER_STYLE", *CLEANUP_DEFAULTS)
         # Older Processing calls specify independent thresholds and omit the switch.
-        if "GENERALIZE" not in parameters:
+        if "GENERALIZE" not in parameters and any(key in parameters for key in cleanup_keys):
             values = {key: 0.0 for key in CLEANUP_DEFAULTS}
             values["CORNER_STYLE"] = 0
             values.update(parameters)
@@ -166,7 +170,14 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
 
         spacing = self.parameterAsDouble(parameters, "SPACING", context)
         prune = self.parameterAsBool(parameters, "PRUNE", context)
-        from .cartography import close_notches, collapse_loops, fill_small_holes, merge_crossings, straighten
+        from .cartography import (
+            apply_rounding,
+            close_notches,
+            collapse_loops,
+            fill_small_holes,
+            merge_crossings,
+            straighten,
+        )
 
         from .orientation import suppress_nudges
 
@@ -217,7 +228,7 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
                     break
                 if tolerance:
                     feedback.setProgressText("Straightening lines and aligning junctions")
-                    lines = straighten(graph, part, tolerance, feedback, rounded=rounded)
+                    lines = straighten(graph, part, tolerance, feedback, rounded=False)
                 else:
                     lines = (shp.LineString(chain) for chain in chain_edges(graph))
                 if not tolerance and (crossings or nudges):
@@ -228,6 +239,8 @@ class ExtractCenterlines(QgsProcessingAlgorithm):
                 if nudges and not feedback.isCanceled():
                     feedback.setProgressText("Aligning roads to their main direction")
                     lines = suppress_nudges(lines, part, nudges, feedback)
+                if tolerance and rounded and not feedback.isCanceled():
+                    lines = apply_rounding(lines, part, tolerance, feedback)
                 for line in lines:
                     if feedback.isCanceled():
                         break

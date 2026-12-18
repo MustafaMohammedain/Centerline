@@ -27,10 +27,10 @@ a{color:#006c75}li{margin:.4em 0}code{overflow-wrap:anywhere}
 <li>Select a projected polygon layer with metre units. Dissolve connected roads first if their shared boundaries should disappear. The tool processes each polygon part separately.</li>
 <li>Start with a <strong>1.5 m</strong> boundary sampling interval. Reduce it to follow finer details. Smaller intervals take longer to process.</li>
 <li>Leave <strong>Prune short corner branches</strong> on to trim branches at flat ends and corners. This works independently of generalization.</li>
-<li>Choose a temporary layer or a GeoPackage and select <strong>Run</strong>. Repeat with <strong>Generalize centerlines</strong> enabled to compare the two results.</li>
+<li>Choose a temporary layer or a GeoPackage and select <strong>Run</strong>. Uncheck <strong>Generalize centerlines</strong> if you want to compare against the raw Voronoi medial axis.</li>
 </ol>
 <h2>Generalize centerlines</h2>
-<p>The checkbox starts off. Enable it to apply the full preset. Expand <strong>Advanced Parameters</strong> to change any setting. Clearing the checkbox bypasses all seven controls and keeps your values while the dialog is open.</p>
+<p>The checkbox starts on and applies the full preset, clamping straightening locally to corridor width so narrow strips remain centered while preserving smooth curves. Expand <strong>Advanced Parameters</strong> to change any setting. Clearing the checkbox bypasses all seven controls and keeps your values while the dialog is open.</p>
 <table>
 <thead><tr><th>Setting</th><th>Preset</th><th>When to adjust it</th></tr></thead>
 <tbody>
@@ -50,6 +50,12 @@ a{color:#006c75}li{margin:.4em 0}code{overflow-wrap:anywhere}
 <h2>Mutrah, Muscat</h2>
 <figure><a href="mutrah.png"><img src="mutrah.png" alt="A T-junction, bend and loop before and after generalization"></a>
 <figcaption>Both runs use 2.5 m sampling and pruning. The right column uses L-shaped corners, 1.25 m straightening and the preset hole and loop limits. Notch, crossing and nudge repairs are off.</figcaption></figure>
+<h2>Corners, rings and wide junctions</h2>
+<figure><a href="corners.png"><img src="corners.png" alt="Sharp 90-degree corner, closed rectangular ring and wide T-junction before and after generalization"></a>
+<figcaption>Corner-wedge pruning eliminates outer-corner spurs on sharp bends and closed rings, while width-aware alignment straightens wide T-junctions. Select the image to view it at full size.</figcaption></figure>
+<h2>Curves, slivers and bottlenecks</h2>
+<figure><a href="narrow_strips.png"><img src="narrow_strips.png" alt="Circular arc, 2.4 m winding sliver and 3.8 m pinched neck before and after generalization"></a>
+<figcaption>Local width clamping and curve-preserving nudge suppression keep circular arcs smooth and narrow strips centered through tight necks. Select the image to view it at full size.</figcaption></figure>
 <h2>Output</h2>
 <p>The output keeps the input CRS. Each 2D line stores the source polygon ID in <code>source_fid</code> and its final length in metres in <code>length_m</code>.</p>
 <p>Processing ID<br><code>centerline_extractor:extract_centerlines</code></p>

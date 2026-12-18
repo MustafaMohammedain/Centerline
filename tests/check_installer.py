@@ -47,7 +47,7 @@ def main():
             help_file = Path(QUrl(algorithm.helpUrl()).toLocalFile())
             assert metadata["general"]["version"] == version
             assert version in help_file.read_text(encoding="utf-8")
-            for image in ("junctions.png", "mutrah.png"):
+            for image in ("junctions.png", "mutrah.png", "corners.png", "narrow_strips.png"):
                 assert not QImage(str(help_file.parent / image)).isNull()
 
             sample = (ROOT / "examples" / "simple_road.zip").as_posix()

@@ -27,7 +27,8 @@ def main():
     output = ROOT / "dist" / f"Centerline-{version}.zip"
     files = [p for p in PACKAGE.rglob("*") if p.is_file()
              and not any(part.startswith((".", "__pycache__")) for part in p.relative_to(PACKAGE).parts)
-             and p.suffix in {".py", ".txt", ".svg", ".png", ".html"}]
+             and p.suffix in {".py", ".txt", ".svg", ".png", ".html"}
+             and not (p.parent == PACKAGE and p.suffix in {".svg", ".png"} and p.name != info["icon"])]
     for required in ("__init__.py", "plugin.py", info["icon"], "docs/index.html"):
         if PACKAGE / required not in files:
             raise ValueError(f"Missing {required}")

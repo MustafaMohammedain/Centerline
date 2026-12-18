@@ -54,15 +54,15 @@ The plugin uses Python 3.10+, NumPy, NetworkX and Shapely 2.x with GEOS 3.10+. I
 ## Usage
 
 1. Choose a polygon layer in a **projected CRS with metre units**. Dissolve adjoining road polygons first if they should form one network.
-2. Start with **1.5 m** boundary sampling and **Prune short corner branches** enabled. Smaller intervals capture finer detail and take longer.
-3. Run once with **Generalize centerlines** off. Enable it for a second run and expand **Advanced Parameters** to adjust individual settings.
+2. Start with **1.5 m** boundary sampling, **Prune short corner branches**, and **Generalize centerlines** enabled (the defaults). Smaller intervals capture finer detail and take longer.
+3. Uncheck **Generalize centerlines** if you need the raw Voronoi medial axis, or expand **Advanced Parameters** to adjust individual settings.
 4. Save the result to a GeoPackage or use a temporary layer.
 
 **Try the [sample road](examples/simple_road.zip).** Extract the ZIP and open `Simple_Road.shp` in QGIS. It contains one synthetic polygon in EPSG:32640. With L-shaped corners selected, compare nudge limits of **0 m** and **2 m** on the left arm. Then try **Rounded bow** at the right-hand bend.
 
 ### Advanced Parameters
 
-The main checkbox starts off. Turning it on applies all seven settings. Set an individual numeric limit to zero to skip that operation.
+**Generalize centerlines** starts enabled and applies all seven settings, clamping straightening locally to corridor width so narrow strips stay centered while preserving smooth curves. Uncheck it to bypass generalization, or set any numeric limit to zero to skip that operation.
 
 | Parameter | Default | What it controls |
 | --- | ---: | --- |
@@ -81,6 +81,14 @@ The main checkbox starts off. Turning it on applies all seven settings. Set an i
 Both columns use 2.5 m boundary sampling and corner pruning. The right column uses L-shaped corners, 1.25 m straightening, a 0.10 m² hole limit and a 50 m² loop limit. The other three repairs are off.
 
 [![A T-junction, a corner and a small loop in Mutrah before and after generalization](qgis_plugin/centerline_extractor/docs/mutrah.png)](qgis_plugin/centerline_extractor/docs/mutrah.png)
+
+### Corners, Rings & Narrow Corridors
+
+Corner-wedge pruning removes sharp outer-corner spurs on wide bends and closed rings while preserving genuine side branches. Width-aware straightening aligns wide T-junctions and clamps simplification to local half-width so smooth arcs, ultra-thin slivers and pinched bottlenecks remain centered.
+
+[![Sharp 90-degree corners, closed ring and wide T-junction comparing raw extraction with L-shaped and rounded generalization](qgis_plugin/centerline_extractor/docs/corners.png)](qgis_plugin/centerline_extractor/docs/corners.png)
+
+[![Circular arc, 2.4 m winding sliver and 3.8 m pinched bottleneck comparing raw extraction with L-shaped and rounded generalization](qgis_plugin/centerline_extractor/docs/narrow_strips.png)](qgis_plugin/centerline_extractor/docs/narrow_strips.png)
 
 ## Output Attributes
 

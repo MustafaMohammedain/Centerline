@@ -29,8 +29,10 @@ def check_settings(algorithm):
         parameters = {key: wrappers[key].parameterValue() for key in ("GENERALIZE", *keys)}
         return algorithm.cleanup_settings(parameters, context)
 
-    assert settings() == (0, 0, 0, False, 0, 0, 0)
+    assert settings() == (1.25, 0.10, 50, False, 0.20, 2.5, 2.0)
     assert algorithm.cleanup_settings({"STRAIGHTEN": 1}, context) == (1, 0, 0, False, 0, 0, 0)
+    switch.click()
+    assert settings() == (0, 0, 0, False, 0, 0, 0)
     switch.click()
     assert settings() == (1.25, 0.10, 50, False, 0.20, 2.5, 2.0)
     for key, value in zip(keys, (2, 0.75, 0, 8, 0.05, 1, 0.8)):
@@ -64,9 +66,11 @@ def check_corner(algorithm_id):
         assert abs(line.length - result["length_m"]) < 1e-6
         return line
 
-    raw = run()
+    default_line = run()
+    raw = run(GENERALIZE=False)
     assert raw.equals_exact(run(GENERALIZE=False, STRAIGHTEN=2), 0)
     sharp = run(GENERALIZE=True)
+    assert default_line.equals_exact(sharp, 0)
     assert sharp.equals_exact(run(STRAIGHTEN=1.25, CORNER_STYLE=1), 0)
     rounded = run(GENERALIZE=True, CORNER_STYLE=2)
     assert len(rounded.coords) > len(sharp.coords)
