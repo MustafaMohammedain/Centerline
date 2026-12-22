@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="qgis_plugin/centerline_extractor/icon.svg" alt="Centerline icon" width="96" height="96" />
+  <img src="qgis_plugin/centerline_extractor/icon-animated.svg" alt="Centerline icon" width="96" height="96" />
 </p>
 
 <h1 align="center">Centerline</h1>
