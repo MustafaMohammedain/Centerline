@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Centerline"><title>Centerline</title><desc>One centerline follows the main bend. A short branch joins it at the junction.</desc>
+<style>@media (prefers-reduced-motion:no-preference){
+.m4a0{animation:m4a0 7.2s linear infinite both;transform-origin:32px 32px;stroke-dasharray:65 65;}@keyframes m4a0{0%,14%{opacity:0;stroke-dashoffset:65}14.5%{opacity:1}59%{stroke-dashoffset:0}100%{opacity:1;stroke-dashoffset:0}}
+.m4a1{animation:m4a1 7.2s linear infinite both;transform-origin:32px 32px;stroke-dasharray:28 28;}@keyframes m4a1{0%,59%{opacity:0;stroke-dashoffset:28}59.5%{opacity:1}74%{stroke-dashoffset:0}100%{opacity:1;stroke-dashoffset:0}}
+.m4a2{animation:m4a2 7.2s cubic-bezier(.42,0,.18,1) infinite both;transform-origin:32px 32px;}@keyframes m4a2{0%,3%{opacity:0;transform:scale(.94)}9%{opacity:1;transform:none}83%{opacity:1;transform:none}89%,100%{opacity:0;transform:scale(.96)}}
+.m4a3{animation:m4a3 7.2s cubic-bezier(.42,0,.18,1) infinite both;transform-origin:32px 32px;}@keyframes m4a3{0%,2%,100%{opacity:1;transform:none}8%,83%{opacity:0;transform:scale(.96)}89%{opacity:1;transform:none}}
+}</style>
+<g class="m4a2" opacity="0"><path d="M4 48H15Q32 48 32 31V4 M32 24H60" fill="none" stroke="#b6c0cb" stroke-width="19" stroke-linejoin="round" stroke-linecap="round" style="stroke-linecap:butt"/><path d="M4 48H15Q32 48 32 31V4 M32 24H60" fill="none" stroke="#f6f8fa" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" style="stroke-linecap:butt"/><g class="m4a0"><path d="M4 48H15Q32 48 32 31V4" fill="none" stroke="#fa1228" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /></g><g class="m4a1"><path d="M32 24H60" fill="none" stroke="#fa1228" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /></g></g>
+<g class="m4a3"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M25 25 L39 39" stroke="#b6c0cb" stroke-width="2.4" stroke-opacity="0.65" />
+  <g stroke="#b6c0cb" stroke-width="3.8">
+    <path d="M9 41 L41 9 M23 55 L55 23" />
+  </g>
+  <circle cx="25" cy="25" r="3.4" fill="#b6c0cb" />
+  <circle cx="39" cy="39" r="3.4" fill="#b6c0cb" />
+  <path d="M11 53 L53 11" stroke="#fa1228" stroke-width="5.2" />
+  </g></g>
+</svg>
