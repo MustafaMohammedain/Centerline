@@ -130,6 +130,23 @@ Centerline samples the polygon edges, constructs a Voronoi diagram and keeps the
 
 The result estimates the geometric centre of a footprint. Wide intersections, changing road widths and overlapping roads at different elevations need a visual check.
 
+## Network edge matching (R&D idea)
+
+Extracting centrelines separately in adjacent digitizing blocks can leave a gap or a sideways offset at the shared edge. The current algorithm keeps disconnected parts separate. This idea would add an optional review step after extraction.
+
+[![Two neighbouring blocks before and after review. A gap and an offset are resolved, while pipes with conflicting diameters stay separate.](docs/network-edge-matching.svg)](docs/network-edge-matching.svg)
+
+The pipe example shows why distance alone is unreliable. A change from DN 100 to DN 250 might indicate a reducer or a labelling error. For road centrelines, similar risks include a service road beside a carriageway and a bridge above another road.
+
+### Proposed workflow
+
+1. Select neighbouring blocks and their common edge. Search only for open endpoints on opposite sides within a user-defined tolerance in metres.
+2. Compare endpoint distance, approach directions and local corridor widths. Use asset class, level or diameter where supplied by the source data. Flag conflicting attributes and competing matches for review.
+3. Preview candidate links. Let the reviewer accept, reject or relink each pair, or preserve a genuine dead end. For approved pairs, offer a shared boundary vertex, a midpoint, a fixed reference endpoint or a bounded extension to an intersection.
+4. Write a new layer and an edit log with original block and feature IDs, displacement and decision. Recheck connectivity, crossings and affected lengths. Leave source layers unchanged.
+
+**How to evaluate it.** Extract a whole polygon network, then repeat on two clipped blocks. Compare both results against manually verified crossings. Include parallel roads, cul-de-sacs and grade-separated crossings. Record missed links, false connections, unresolved pairs and maximum displacement. Reject any method that silently joins known separate networks.
+
 ## Project Structure
 
 | Path | Contents |
